@@ -113,3 +113,20 @@ questions (never the held-out ones), then measure again.
 
 Not yet: several ryczałt rates in one year (how the deductions split between rates is not settled here), IKZE (its
 limit is announced, not in the statute), losses on ryczałt's past years under the scale.
+
+## 8. The taught reader in the page (plan, 2026-11-28)
+
+The rule Q&A gets a reader that understands the question. It was taught by okay-teach (Qwen3-0.6B + LoRA, phone-sized,
+WebGPU in the page). The word search stays beside it.
+
+1. **One wording of the reader** (`Rules.Reading`: its system prompt, a rule as the line `rule: <English title>`)
+   in this core. okay-teach's `TaxRules` domain uses it, so what was trained and what the page reads are the same
+   words. okay-tax-core 0.1.0 is republished.
+2. **The reader taught against THIS search**: okay-teach's gate compares with the domain's strongest no-model reader.
+   Here that is `Rules.find` (134 of the 192 held-out first), not okay-teach's generic word search (115). Released
+   only if it beats `find` by more than chance.
+3. **The page** (`RulesApp`): a question → the reader's rule and `find`'s first. Agreeing, one answer; apart, both,
+   each with its quote. The model loads on the first question; the adapter is in `reader/`; the base model is
+   okay-desk's parts, like okay-invest.
+4. Measured on `data/heldout.tsv` before anything is published: right first, agreeing, apart. The page is published
+   only after the owner's OK.
