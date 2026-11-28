@@ -19,7 +19,9 @@ ThisBuild / resolvers ++= Seq("okay-scala" at "https://okay-effects.github.io/ok
   "okay-simple" at "https://okay-effects.github.io/okay-simple/maven",
   "okay-faces" at "https://okay-effects.github.io/okay-faces/maven",
   "okay-http" at "https://okay-effects.github.io/okay-http/maven",
-  "okay-ui" at "https://okay-effects.github.io/okay-ui/maven")
+  "okay-ui" at "https://okay-effects.github.io/okay-ui/maven",
+  "okay-frames" at "https://okay-effects.github.io/okay-frames/maven",
+  "okay-llm" at "https://okay-effects.github.io/okay-llm/maven")
 
 val munit = Def.setting("org.scalameta" %%% "munit" % "1.2.3" % Test)
 
@@ -30,10 +32,18 @@ lazy val core = crossProject(JVMPlatform, JSPlatform).crossType(CrossType.Pure).
     Test / fork := false)
   .jvmSettings(Test / baseDirectory := (ThisBuild / baseDirectory).value)
 
+/** THE TAUGHT READER (specs/tax.md §8): a question read into a rule by a small model, a program over okay-llm's
+ * `Read` — the same words okay-teach taught it with (`Rules.Reading`); the JVM (tests) and the page */
+lazy val reader = crossProject(JVMPlatform, JSPlatform).crossType(CrossType.Pure).in(file("reader")).dependsOn(core)
+  .settings(name := "okay-tax-reader", publish / skip := true,
+    libraryDependencies ++= Seq("io.github.okay-effects" %%% "okay-llm-read" % "0.1.0", munit.value))
+
 /** THE PAGE: the calculator on okay-ui's screens, in the browser */
-lazy val app = project.in(file("app")).enablePlugins(ScalaJSPlugin).dependsOn(core.js)
+lazy val app = project.in(file("app")).enablePlugins(ScalaJSPlugin).dependsOn(reader.js)
   .settings(name := "okay-tax-app", publish / skip := true,
-    libraryDependencies ++= Seq("io.github.okay-effects" %%% "okay-ui" % "0.1.0", munit.value),
+    libraryDependencies ++= Seq("io.github.okay-effects" %%% "okay-ui" % "0.1.0",
+      // the reader model in the page (§8): okay-llm's loader and devices (WebGPU, WebGL2)
+      "io.github.okay-effects" %%% "okay-llm-qwen-browser" % "0.1.0", munit.value),
     scalaJSUseMainModuleInitializer := true, Compile / mainClass := Some("okay.tax.app.InTheBrowser"))
 
 /** `sbt web`: the page in app/target/web — index.html and main.js (optimised) */
@@ -41,7 +51,7 @@ val web = taskKey[File]("the page in app/target/web")
 /** `sbt publishSite`: the page built from a clean tree and pushed to this repository's gh-pages branch */
 val publishSite = taskKey[Unit]("build the page and push it to gh-pages")
 
-lazy val root = (project in file(".")).aggregate(core.jvm, core.js, app)
+lazy val root = (project in file(".")).aggregate(core.jvm, core.js, reader.jvm, reader.js, app)
   .settings(publish / skip := true,
     web := {
       val linked = (app / Compile / fullLinkJS).value.data.publicModules.head.jsFileName
