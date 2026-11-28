@@ -415,6 +415,17 @@ object Rules:
     bags.flatMap((_, a, s) => a ++ s).groupBy(identity).view.mapValues(n => math.log(1.0 + all.size.toDouble / n.size))
       .toMap
 
+  /**
+   * THE READER'S WORDS (specs/tax.md §8): what a model reading a question into a rule is told, and a rule as the line
+   * it answers — one wording, used by okay-teach to TEACH the reader and by the page to READ with it (a word changed
+   * here is a reader to teach again)
+   */
+  object Reading:
+    val system: String =
+      "You read a question about Polish tax law into the one rule it asks about, a line: rule: TITLE.\n" +
+        all.map(r => s"rule: ${r.title("en")}").mkString("\n")
+    def line(id: String): String = s"rule: ${all.find(_.id == id).fold(id)(_.title("en"))}"
+
   /** the rules a question names, best first: a stem in a rule's asks weighs twice one in what it says */
   def find(question: String, n: Int = 3): Vector[Rule] =
     val q = stems(question).toSet
