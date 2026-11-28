@@ -155,3 +155,23 @@ WebGPU in the page). The word search stays beside it.
 Checked locally (Chrome via Playwright, `sbt web` served from `app/target/web`): with no adapter, a question gives
 the note and the search's rules (the note "HTTP 404" names the missing file). Not yet checked: the model's own path,
 which needs the adapter from okay-teach's lesson, then the held-out measure in the page.
+
+### 8.2 The reader released for the page (2026-11-28)
+
+Taught by okay-teach (`okay-teach drive tax-rules data/heldout.tsv model runs/p1-tax`). The 35B wrote the questions
+and drove the lesson, and the gate compared with `Rules.find`. The released vote of three adapters is 151 of 192 (in
+two 174), against the search's 133. The page needs one adapter, so it takes the first lesson round's
+`adapter-387`, 387 questions: alone it is right on **145** of 192 (pl 32, en 37, ru 39, uk 37 of 48), in two 169.
+The 1187-question adapters alone gave 124–132. sha256
+`f1c50975569095760577050c659876d3563e83a13c7231e6d99d9ebc09fb37a7`, pinned in `app/web/reader/adapter.sha256`.
+
+What the page then shows, measured on the 192 (`scala-cli scripts/agree.scala -- <the measure's margins file>`):
+
+| | questions | right |
+|---|---|---|
+| the reader and `find` agree → one rule | 121 | 109 (90%) |
+| they differ → both rules | 71 | 60 among the two (reader 36, search 24, neither 11) |
+| **the page shows the right rule** | 192 | **169 (88%)**, with one or two rules |
+
+The page before this showed the search's first three, which held the right rule 171 times. Now it shows one or two
+rules, and when it shows one, that rule is right 9 times in 10.
