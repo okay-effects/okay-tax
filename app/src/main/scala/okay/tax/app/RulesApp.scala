@@ -44,7 +44,7 @@ object RulesApp:
   def shown(lang: String, r: Rule): Part =
     Part.section(r.title(lang))(Part.text(r.said(lang)), Part.details(r.cites.map(c => c.where -> s"«${c.quote}»")*))
 
-  def main[R[_]](w: Words, back: => Unit ! R)(using In[Ui, R]): Unit ! R =
+  def main[R[_]](w: Words, back: => Unit ! R)(using In[Ui, R], In[RuleModel, R]): Unit ! R =
     val rw = RulesWords.of(w.lang)
     val f = Form(Tuple1(Field.text(rw.question)))
     val list = Table(Rules.all.toList)(Column.text(rw.rule)(_.title(w.lang))).keyedBy(_.id)
@@ -52,12 +52,40 @@ object RulesApp:
       Button.submit(rw.ask, f)(q => Some(Left(q._1))), Button.select(rw.show, list)(r => Some(Right(r))),
       Button(rw.calculator)(None))).flatMap {
       case None => back
-      case Some(Left(q)) => answer[R](w, rw, Rules.find(q), back)
-      case Some(Right(r)) => answer[R](w, rw, Vector(r), back)
+      case Some(Left(q)) => asked[R](w, rw, q, back)
+      case Some(Right(r)) => answer[R](w, rw, Vector(r), Vector.empty, back)
     }
 
-  private def answer[R[_]](w: Words, rw: RulesWords, found: Vector[Rule], back: => Unit ! R)(
-      using In[Ui, R]): Unit ! R =
-    val parts = if found.isEmpty then Vector(Part.warning(rw.none)) else found.map(shown(w.lang, _))
+  private def bar(l: Loading): Part =
+    import okay.business.model.Part.Shape
+    val (w, h) = (720.0, 28.0)
+    Part.picture(w.toInt, h.toInt, f"${l.fraction * 100}%.0f%%")(Shape.Box(0, 4, w, 20, "axis", ""),
+      Shape.Box(0, 4, math.max(2.0, w * l.fraction), 20, "plan", ""))
+
+  /**
+   * A QUESTION ASKED (§8): the taught reader reads it (loaded once, each step shown), the word search beside it.
+   * Agreeing: one rule. Apart: both, the model's first. The model cannot run here: the search's rules, as before,
+   * with why.
+   */
+  private def asked[R[_]](w: Words, rw: RulesWords, q: String, back: => Unit ! R)(
+      using In[Ui, R], In[RuleModel, R]): Unit ! R =
+    val m = ReaderWords(w.lang)
+    val search = Rules.find(q)
+    def loading: Unit ! R = RuleModel.progress[R].flatMap {
+      case None => pure(())
+      case Some(l) => working[R](rw.title)(Part.text(m.loadingModel), bar(l), Part.text(m.loadingStep(l)))
+        .flatMap(_ => loading) }
+    working[R](rw.title)(Part.text(m.loadingModel)).flatMap(_ => loading)
+      .flatMap(_ => working[R](rw.title)(Part.text(m.readingNow)))
+      .flatMap(_ => RuleModel.read[R](q)).flatMap {
+        case Right(r) =>
+          val model = Rules.all.find(_.id == r.rule).toVector
+          if search.headOption.map(_.id).contains(r.rule) then answer[R](w, rw, model, Vector(Part.info(m.agree)), back)
+          else answer[R](w, rw, model ++ search.headOption.toVector, Vector(Part.info(m.apart)), back)
+        case Left(why) => answer[R](w, rw, search, Vector(Part.info(m.modelFailed(why))), back) }
+
+  private def answer[R[_]](w: Words, rw: RulesWords, found: Vector[Rule], notes: Vector[Part], back: => Unit ! R)(
+      using In[Ui, R], In[RuleModel, R]): Unit ! R =
+    val parts = notes ++ (if found.isEmpty then Vector(Part.warning(rw.none)) else found.map(shown(w.lang, _)))
     show(Screen[Boolean](if found.isEmpty then rw.title else rw.found)((parts :+ Part.info(w.notAdvice))*)(
       Button(rw.again)(true), Button(rw.calculator)(false))).flatMap(again => if again then main[R](w, back) else back)

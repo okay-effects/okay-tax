@@ -130,3 +130,28 @@ WebGPU in the page). The word search stays beside it.
    okay-desk's parts, like okay-invest.
 4. Measured on `data/heldout.tsv` before anything is published: right first, agreeing, apart. The page is published
    only after the owner's OK.
+
+### 8.1 Built (2026-11-28)
+
+- `reader/` (JVM + Scala.js): `RuleReader.read` over okay-llm's `Read`. It reads with `Rules.Reading.system` and
+  each rule's `Rules.Reading.line` plus a newline, weighed by `Read.score` after the prompt. The best is taken, a tie
+  going to the first rule, and the margin is taken over the runner-up. This is okay-teach's `Reader.read` for one hole
+  with plain scoring. `RuleReaderSuite` uses a fake model.
+- `app/`: the effect `RuleModel` (`Read(question)`, `Progress()`, a `none` handler) and its page handler
+  `RuleReaderInPage` (okay-invest's `ReaderInPage`). The base model is okay-desk's `model-full` parts in the cache
+  `okay-desk-model`; the adapter is `reader/reader.adapter.safetensors?v=1` in the cache `okay-tax-reader`. The
+  device is WebGPU, else WebGL2; on the CPU the page says no. The adapter is fetched first, so a page without one
+  fails at once. `InTheBrowser` wraps the program in the handler, and `App` and `RulesApp` carry `RuleModel`.
+- `RulesApp.asked`: the question goes to the model. The first time, the loading is shown step by step
+  (`ReaderWords`, four languages). Then:
+  - **agreeing** with `Rules.find`'s first: that rule, with "the model and the word search found the same rule";
+  - **apart**: the model's rule, then the search's first, with "found different rules — check which";
+  - **the model cannot run**: the search's rules as before, with why.
+
+  A rule chosen from the list is shown as before.
+- `app/web/reader/README.md`: which file goes there. The `.safetensors` is not committed (`.gitignore`), as
+  okay-invest does.
+
+Checked locally (Chrome via Playwright, `sbt web` served from `app/target/web`): with no adapter, a question gives
+the note and the search's rules (the note "HTTP 404" names the missing file). Not yet checked: the model's own path,
+which needs the adapter from okay-teach's lesson, then the held-out measure in the page.

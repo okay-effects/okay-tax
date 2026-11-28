@@ -10,7 +10,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** the calculator in the page: ?lang=pl|en|ru|uk, else the browser's language, else Polish */
 object InTheBrowser:
-  type Browser[X] = (Async + Ui)[X]
+  type Browser[X] = (Async + Ui + RuleModel)[X]
   val skin: Skin = Skin.calm(accent = "#1f5fa8", deep = "#123a66")
 
   def main(args: Array[String]): Unit =
@@ -18,5 +18,7 @@ object InTheBrowser:
     val words = Words.of(asked.getOrElse(dom.window.navigator.language))
     val root = Option(dom.document.getElementById("app")).getOrElse(dom.document.body)
     val inLang = skin.copy(look = skin.look.copy(words = okay.faces.Words.of(words.lang)))
-    val running = Async.start(Laminar.run(root, inLang)(App.main[Browser](words)))
+    // the taught reader in the page (§8): loaded on the first question about the rules
+    val running =
+      Async.start(Laminar.run(root, inLang)(RuleReaderInPage.handler(words.lang)(App.main[Browser](words))))
     running.future.failed.foreach(e => dom.console.error(e.toString))

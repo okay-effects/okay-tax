@@ -4,3 +4,4 @@ target/
 .metals/
 .bloop/
 .vscode/
+app/web/reader/*.safetensors

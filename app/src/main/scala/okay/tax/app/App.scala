@@ -32,7 +32,7 @@ object App:
       Field.money(w.costs, "PLN").optional, Field.flag(w.sickness)))
       .as[Asked]
 
-  def main[R[_]](w: Words, last: Option[Asked] = None)(using In[Ui, R]): Unit ! R =
+  def main[R[_]](w: Words, last: Option[Asked] = None)(using In[Ui, R], In[RuleModel, R]): Unit ! R =
     val f = last.fold(form(w))(a => form(w).filledWith(a))
     // Left(true): the year's return; Left(false): the questions about the rules
     show(Screen[Either[Boolean, Asked]](w.title)(Part.text(w.lead), f, Part.info(w.notAdvice))(
@@ -48,7 +48,7 @@ object App:
   /** one way of earning: its name and its year */
   private final case class Way(name: String, year: Pay.Year)
 
-  def result[R[_]](w: Words, a: Asked)(using In[Ui, R]): Unit ! R =
+  def result[R[_]](w: Words, a: Asked)(using In[Ui, R], In[RuleModel, R]): Unit ! R =
     val t = PayTheory.y2026
     val costs = a.costs.getOrElse(BigDecimal(0))
     val uop = a.gross.map(g => Way(s"UoP — ${zl(g)} ${w.grossShort}", Pay.employment(t, g))).toVector
