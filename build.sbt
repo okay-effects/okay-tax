@@ -70,6 +70,18 @@ lazy val root = (project in file(".")).aggregate(core.jvm, core.js, reader.jvm, 
       val base = (ThisBuild / baseDirectory).value
       if (Process(Seq("git", "status", "--porcelain"), base).!!.trim.nonEmpty)
         sys.error("publishSite: commit first — the page is built from what is committed")
+      // the reader's adapter is not committed (specs/tax.md §8): the one released is pinned by its sha256 in
+      // app/web/reader/adapter.sha256 ("none": no reader published), so nothing else is published by accident
+      val adapterFile = base / "app" / "web" / "reader" / "reader.adapter.safetensors"
+      val pinned = IO.read(base / "app" / "web" / "reader" / "adapter.sha256").trim
+      def sha256(f: File): String = java.security.MessageDigest.getInstance("SHA-256").digest(IO.readBytes(f))
+        .map(b => f"${b & 0xff}%02x").mkString
+      if (pinned == "none") {
+        if (adapterFile.exists) sys.error("publishSite: an adapter is in app/web/reader but none is pinned")
+      }
+      else if (!adapterFile.exists) sys.error(s"publishSite: the pinned adapter $pinned is missing from app/web/reader")
+      else if (sha256(adapterFile) != pinned)
+        sys.error("publishSite: app/web/reader holds another adapter than the pinned one")
       val page = web.value
       val sha = Process(Seq("git", "rev-parse", "--short", "HEAD"), base).!!.trim
       val repo = target.value / "gh-pages"
