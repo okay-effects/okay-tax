@@ -175,3 +175,5 @@ What the page then shows, measured on the 192 (`scala-cli scripts/agree.scala --
 
 The page before this showed the search's first three, which held the right rule 171 times. Now it shows one or two
 rules, and when it shows one, that rule is right 9 times in 10.
+
+Published 2026-11-29 with the owner's OK (`sbt publishSite`); the live adapter's sha256 checked against the pin.
